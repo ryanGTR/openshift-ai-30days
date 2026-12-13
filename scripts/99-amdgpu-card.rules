@@ -1,0 +1,20 @@
+# 為 AMD Radeon 860M（Framework Laptop 16，PCI 0000:c2:00.0）造一個不含冒號的穩定裝置連結。
+#
+# 為什麼要這個檔：
+#   AQ_DRM_DEVICES（Hyprland/Aquamarine）與 WLR_DRM_DEVICES（wlroots）的裝置清單
+#   以「冒號」分隔且無跳脫語法，所以 /dev/dri/by-path/pci-0000:c2:00.0-card 這種
+#   本身含冒號的路徑會被切碎 → compositor 找不到 GPU → 啟動即 abort。
+#   而 /dev/dri/cardN 的編號由驅動載入順序決定，不保證每次開機一樣。
+#   這條規則用 PCI 位址綁定，給出兩者都沒有的東西：穩定、且不含冒號。
+#
+# 安裝：
+#   sudo install -m 644 -o root -g root \
+#     ~/Documents/openshift-ai-30days/scripts/99-amdgpu-card.rules \
+#     /etc/udev/rules.d/99-amdgpu-card.rules
+#   sudo udevadm control --reload && sudo udevadm trigger -s drm
+#   ls -l /dev/dri/amdgpu-card        # 應指向 ../card2（或當次開機的 AMD 卡號）
+#
+# 移除：刪掉 /etc/udev/rules.d/99-amdgpu-card.rules 後重跑上面兩行 udevadm。
+#       custom/env.lua 裡有存在性檢查，連結消失只會退回預設行為，不會鎖住登入。
+
+SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:c2:00.0", SYMLINK+="dri/amdgpu-card"
